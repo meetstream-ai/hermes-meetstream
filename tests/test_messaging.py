@@ -9,6 +9,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 from gateway.config import Platform
+from gateway.session import SessionSource
 from gateway.session_context import clear_session_vars, set_session_vars
 from hermes_state import SessionDB
 
@@ -21,6 +22,23 @@ BOT = "mobile-bot"
 TEXT = "## Decision brief\n\n- Use the blue cover [00:32 · Alex]"
 
 
+def gateway_for(adapter, *origins, authorized=True):
+    """The routing index survives a restart independently of the plugin's saved destination."""
+    entries = {}
+    for session_id, route in origins:
+        source = SessionSource.from_dict(route)
+        entries[session_id] = SimpleNamespace(origin=source, session_key="bound", session_id=session_id)
+    runner = SimpleNamespace(
+        config=SimpleNamespace(multiplex_profiles=False), _primary_profile_name="default",
+        session_store=SimpleNamespace(lookup_by_session_id=entries.get,
+                                      lookup_by_session_key=lambda key: next(
+                                          (row for row in entries.values() if row.session_key == key), None)),
+        _restored_source=lambda entry: entry.origin, _delivery_adapter_for=mock.Mock(return_value=adapter),
+        _is_user_authorized_for_source=mock.Mock(return_value=authorized),
+    )
+    return runner
+
+
 class MobileBriefTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.home = Path(self.enterContext(tempfile.TemporaryDirectory()))
@@ -30,7 +48,7 @@ class MobileBriefTests(unittest.IsolatedAsyncioTestCase):
             db.create_session("whatsapp", source="whatsapp")
         self.ledger = briefs.Briefs(self.home)
         self.ledger.prepare()
-        self.origin = {"platform": "telegram", "chat_id": "12345", "chat_type": "dm", "user_id": "12345",
+        self.origin = {"session_id": SESSION, "platform": "telegram", "chat_id": "12345", "chat_type": "dm", "user_id": "12345",
                        "thread_id": "7"}
 
     def queue(self, bot_id=BOT, session_id=SESSION, origin=None):
@@ -86,8 +104,7 @@ class MobileBriefTests(unittest.IsolatedAsyncioTestCase):
         self.allow_now()
         send = mock.AsyncMock(return_value=SimpleNamespace(success=True))
         adapter = SimpleNamespace(platform=Platform.TELEGRAM, send=send, is_connected=True)
-        runner = SimpleNamespace(_delivery_adapter_for=mock.Mock(return_value=adapter),
-                                 _is_user_authorized_for_source=mock.Mock(return_value=True))
+        runner = gateway_for(adapter, (SESSION, self.origin))
         await briefs.poll(self.home, None, KEY, None, lambda origin: messaging.resolve_sender(runner, origin, "default"))
         await briefs.poll(self.home, None, KEY, None, lambda _: send)
         send.assert_awaited_once_with("12345", TEXT, metadata={"thread_id": "7", "telegram_dm_topic_created_for_send": True, "_interim_send": True})
@@ -134,18 +151,17 @@ class MobileBriefTests(unittest.IsolatedAsyncioTestCase):
         self.queue("whatsapp-revoked", "whatsapp", origin)
         send = mock.AsyncMock(return_value=SimpleNamespace(success=True))
         adapter = SimpleNamespace(platform=Platform.WHATSAPP, send=send, is_connected=True)
-        runner = SimpleNamespace(_delivery_adapter_for=mock.Mock(return_value=adapter),
-                                 _is_user_authorized_for_source=mock.Mock(side_effect=[True, False]))
+        runner = gateway_for(adapter, ("whatsapp", origin))
+        runner._is_user_authorized_for_source.side_effect = [True, False]
         await briefs.poll(self.home, None, KEY, None, lambda route: messaging.resolve_sender(runner, route, "default"))
         send.assert_awaited_once_with(origin["chat_id"], TEXT, metadata={"_interim_send": True})
-        self.assertIn("permission revoked", self.ledger.status("whatsapp-revoked", "whatsapp"))
+        self.assertIn("access revoked", self.ledger.status("whatsapp-revoked", "whatsapp"))
 
 
     @unittest.skipUnless(messaging.resolve_private_delivery, "Hermes private delivery SDK is unavailable")
     def test_private_sdk_rejects_cross_profile_routes_and_degraded_adapter(self):
         adapter = SimpleNamespace(platform=Platform.TELEGRAM, is_connected=True, send_path_degraded=True)
-        runner = SimpleNamespace(_delivery_adapter_for=mock.Mock(return_value=adapter),
-                                 _is_user_authorized_for_source=mock.Mock(return_value=True))
+        runner = gateway_for(adapter, (SESSION, self.origin))
         with self.assertRaises(PermissionError):
             messaging.resolve_sender(runner, {**self.origin, "profile": "another"}, "default")
         runner._delivery_adapter_for.assert_not_called()
@@ -182,9 +198,9 @@ class MobileBriefTests(unittest.IsolatedAsyncioTestCase):
 
         adapter = SimpleNamespace(platform=Platform.TELEGRAM, send=mock.AsyncMock(),
                                   send_document=mock.AsyncMock(side_effect=upload), is_connected=True)
-        runner = SimpleNamespace(_delivery_adapter_for=mock.Mock(return_value=adapter),
-                                 _is_user_authorized_for_source=mock.Mock(return_value=True))
-        send = messaging.resolve_sender(runner, {**self.origin, "thread_id": None}, "default")
+        root = {**self.origin, "thread_id": None, "session_id": "root"}
+        runner = gateway_for(adapter, (SESSION, self.origin), ("root", root))
+        send = messaging.resolve_sender(runner, root, "default")
         self.assertTrue((await send(long_text)).success)
         adapter.send.assert_not_awaited()
         self.assertFalse(Path(adapter.send_document.call_args.args[1]).exists())
