@@ -196,7 +196,7 @@ class TestAddressing(unittest.TestCase):
 
 class TestPayload(unittest.TestCase):
     def test_join_payload_tags_bot_and_sets_safe_leave_timeouts(self):
-        p = api.build_join_payload("https://meet.google.com/abc-defg-hij", bot_name="Hermes", message="hi")
+        p = api.build_join_payload("https://meet.google.com/qhv-rnzw-ktp", bot_name="Hermes", message="hi")
         self.assertEqual(p["custom_attributes"], {"hermes": True, api.BRIEF_TRANSCRIPTION_ATTR: True})
         self.assertEqual(p["automatic_leave"]["everyone_left_timeout"], 60)
         self.assertEqual(p["recording_config"]["transcript"]["provider"], {"meetstream": {"language": "auto", "translate": False}})
@@ -214,8 +214,8 @@ class TestPayload(unittest.TestCase):
                     "https://meet.google.com/x y", "https://meet.google.com\t.evil.example/x"):
             with self.assertRaises(ValueError, msg=url):
                 api.validate_meeting_url(url)
-        self.assertEqual(api.validate_meeting_url(" https://MEET.google.com/abc-defg-hij?authuser=1 "),
-                         "https://meet.google.com/abc-defg-hij?authuser=1")
+        self.assertEqual(api.validate_meeting_url(" https://MEET.google.com/qhv-rnzw-ktp?authuser=1 "),
+                         "https://meet.google.com/qhv-rnzw-ktp?authuser=1")
 
     def test_bot_id_cannot_change_the_api_path(self):
         for bad in ("../users", "a/b", "x?y=1", "", "a" * 200):
@@ -236,18 +236,18 @@ class TestTools(PluginTestCase):
             429, headers={"Retry-After": "37"},
             json={"error": "rate_limit_exceeded", "message": "Too many bots created"},
         )
-        out = json.loads(self.run_async(tools.handle_join({"meeting_url": "https://meet.google.com/abc-defg-hij"})))
+        out = json.loads(self.run_async(tools.handle_join({"meeting_url": "https://meet.google.com/qhv-rnzw-ktp"})))
         self.assertEqual(out["status_code"], 429)
         self.assertEqual(out["error"], "Too many bots created (retry after 37 s)")
 
     def test_low_credit_join_error_links_to_billing(self):
         self.fake.create_error = httpx.Response(403, json={"message": "Low credits please recharge"})
-        out = json.loads(self.run_async(tools.handle_join({"meeting_url": "https://meet.google.com/abc-defg-hij"})))
+        out = json.loads(self.run_async(tools.handle_join({"meeting_url": "https://meet.google.com/qhv-rnzw-ktp"})))
         self.assertEqual(out["status_code"], 403)
         self.assertIn(api.BILLING_URL, out["hint"])
 
     def test_join_creates_tagged_bot_and_hands_it_to_the_adapter(self):
-        out = json.loads(self.run_async(tools.handle_join({"meeting_url": "https://meet.google.com/abc-defg-hij"})))
+        out = json.loads(self.run_async(tools.handle_join({"meeting_url": "https://meet.google.com/qhv-rnzw-ktp"})))
         self.assertEqual(out["bot_id"], "bot-new")
         body = self.fake.created[0]
         self.assertEqual(body["bot_name"], "Hermes")
@@ -258,7 +258,7 @@ class TestTools(PluginTestCase):
         self.assertIn((str(adapter_mod.get_hermes_home()), "bot-new"), adapter_mod._PENDING)
 
     def test_duplicate_join_reuses_bot_and_finished_call_can_rejoin_same_link(self):
-        url = "https://meet.google.com/abc-defg-hij"
+        url = "https://meet.google.com/qhv-rnzw-ktp"
         first = json.loads(self.run_async(tools.handle_join({"meeting_url": url})))
         self.fake.bots[first["bot_id"]]["status"] = "InWaitingRoom"
         again = json.loads(self.run_async(tools.handle_join({"meeting_url": url + "?authuser=0"})))
@@ -274,7 +274,7 @@ class TestTools(PluginTestCase):
         self.assertEqual(len(self.fake.created), 2)
 
     def test_scheduled_occurrences_are_distinct_but_equivalent_times_reuse_the_bot(self):
-        url = "https://meet.google.com/abc-defg-hij"
+        url = "https://meet.google.com/qhv-rnzw-ktp"
         times = ("2026-11-20T15:00:00Z", "2026-11-20T20:30:00+05:30", "2026-11-27T15:00:00Z")
         outs = [json.loads(self.run_async(tools.handle_join({"meeting_url": url, "join_at": when})))
                 for when in times]
@@ -284,7 +284,7 @@ class TestTools(PluginTestCase):
 
     def test_replayed_create_reuses_bot_when_it_is_not_visible_in_list(self):
         self.fake.hide_list = True
-        args = {"meeting_url": "https://meet.google.com/abc-defg-hij"}
+        args = {"meeting_url": "https://meet.google.com/qhv-rnzw-ktp"}
         outs = [json.loads(self.run_async(tools.handle_join(args))) for _ in range(2)]
         self.assertEqual([out["bot_id"] for out in outs], ["bot-new", "bot-new"])
         self.assertTrue(outs[1]["reused"])
@@ -292,7 +292,7 @@ class TestTools(PluginTestCase):
 
     def test_stale_list_and_finished_replay_still_allow_a_new_occurrence(self):
         self.fake.hide_list = True
-        args = {"meeting_url": "https://meet.google.com/abc-defg-hij"}
+        args = {"meeting_url": "https://meet.google.com/qhv-rnzw-ktp"}
         first = json.loads(self.run_async(tools.handle_join(args)))
         self.fake.bots[first["bot_id"]]["status"] = "Done"
         second = json.loads(self.run_async(tools.handle_join(args)))
@@ -304,7 +304,7 @@ class TestTools(PluginTestCase):
     def test_disabled_transcription_and_custom_notice_are_reported_accurately(self):
         with mock.patch.object(tools, "settings", return_value={**SETTINGS, "transcription": "none"}):
             result = json.loads(self.run_async(tools.handle_join({
-                "meeting_url": "https://meet.google.com/abc-defg-hij",
+                "meeting_url": "https://meet.google.com/qhv-rnzw-ktp",
                 "message": "Welcome from {name}.",
             })))
         body = self.fake.created[0]
@@ -353,7 +353,7 @@ class TestTools(PluginTestCase):
         with mock.patch.object(api, "new_client", side_effect=lambda: httpx.AsyncClient(
             base_url=api.BASE_URL, transport=httpx.MockTransport(respond)
         )):
-            result = json.loads(self.run_async(tools.handle_join({"meeting_url": "https://meet.google.com/abc-defg-hij"})))
+            result = json.loads(self.run_async(tools.handle_join({"meeting_url": "https://meet.google.com/qhv-rnzw-ktp"})))
         self.assertIn("unexpected bot list", result["error"])
 
     def test_billing_conflict_is_pending_rather_than_permanently_unavailable(self):
@@ -430,7 +430,7 @@ class TestTools(PluginTestCase):
 
     def test_low_credit_gives_top_up_link_not_key_hint(self):
         self.fake.create_error = httpx.Response(403, json={"message": "Low credits please recharge"})
-        out = json.loads(self.run_async(tools.handle_join({"meeting_url": "https://meet.google.com/abc-defg-hij"})))
+        out = json.loads(self.run_async(tools.handle_join({"meeting_url": "https://meet.google.com/qhv-rnzw-ktp"})))
         self.assertEqual(out["status_code"], 403)
         self.assertIn("app.meetstream.ai/billing", out["hint"])
         self.assertNotIn("MEETSTREAM_API_KEY", out["hint"])
@@ -439,7 +439,7 @@ class TestTools(PluginTestCase):
         self.fake.create_error = httpx.Response(
             429, headers={"Retry-After": "37"},
             json={"error": "rate_limit_exceeded", "message": "Too many bots created in the last minute"})
-        out = json.loads(self.run_async(tools.handle_join({"meeting_url": "https://meet.google.com/abc-defg-hij"})))
+        out = json.loads(self.run_async(tools.handle_join({"meeting_url": "https://meet.google.com/qhv-rnzw-ktp"})))
         self.assertEqual(out["status_code"], 429)
         self.assertEqual(out["error"], "Too many bots created in the last minute (retry after 37 s)")
 

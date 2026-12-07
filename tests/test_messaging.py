@@ -68,7 +68,7 @@ class MobileBriefTests(unittest.IsolatedAsyncioTestCase):
                                       thread_id="7", session_key="bound", session_id=SESSION)
             try:
                 result = json.loads(await tools.handle_join({
-                    "meeting_url": "https://meet.google.com/abc-defg-hij", "decision_brief": True,
+                    "meeting_url": "https://meet.google.com/qhv-rnzw-ktp", "decision_brief": True,
                     "chat_id": "99999",
                 }, session_id=SESSION))
             finally:
