@@ -97,7 +97,7 @@ receive it. MeetStream may need a few minutes to process the transcript.
 
 ### Get the brief on Telegram or WhatsApp
 
-Automatic phone delivery requires a Hermes build with the private delivery SDK.
+Automatic phone delivery requires a Hermes build with the private delivery SDK. The gateway must still recognize the original private chat, receiving bot and profile after a restart. If that route changes, recover the saved brief from its original Hermes conversation.
 
 Connect a native [Telegram](https://hermes-agent.nousresearch.com/docs/user-guide/messaging/telegram)
 or [WhatsApp](https://hermes-agent.nousresearch.com/docs/user-guide/messaging/whatsapp) gateway

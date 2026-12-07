@@ -232,6 +232,8 @@ async def deliver(store: Briefs, row: dict, text: str, resolve_sender) -> None:
         return
     bot_id = row["bot_id"]
     origin = json.loads(row["origin"])
+    # Earlier private-delivery builds stored the session id only on the job.
+    origin.setdefault("session_id", row["session_id"])
     if row.get("send_started"):
         await asyncio.to_thread(store.finish_message, bot_id, DELIVERY_UNCONFIRMED)
         return
@@ -240,9 +242,9 @@ async def deliver(store: Briefs, row: dict, text: str, resolve_sender) -> None:
         await asyncio.to_thread(store.finish_message, bot_id, "Original private chat unavailable")
         return
     try:
-        sender = resolve_sender(origin) if resolve_sender else None
+        sender = await asyncio.to_thread(resolve_sender, origin) if resolve_sender else None
     except PermissionError:
-        await asyncio.to_thread(store.finish_message, bot_id, "DM permission revoked · brief saved in Hermes history")
+        await asyncio.to_thread(store.finish_message, bot_id, "Original DM unavailable or access revoked · brief saved in Hermes history")
         return
     if sender is None:
         await asyncio.to_thread(store.retry_delivery, bot_id, "Waiting for the original messaging connection")
