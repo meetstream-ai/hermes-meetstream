@@ -133,7 +133,7 @@ class FeatureTests(unittest.IsolatedAsyncioTestCase):
                 db.create_session(ORIGINAL, source="desktop")
                 db.create_session(OTHER, source="meetstream")
             create = mock.AsyncMock(return_value={"bot_id": BOT, "status": "Active"})
-            opts = {"meeting_url": "https://meet.google.com/abc-defg-hij",
+            opts = {"meeting_url": "https://meet.google.com/qhv-rnzw-ktp",
                     "decision_brief": True, "status_gifs": True}
             with (mock.patch.object(tools, "get_hermes_home", return_value=home),
                   mock.patch.object(tools, "settings", return_value=dict(tools.DEFAULTS)),
@@ -188,7 +188,7 @@ class FeatureTests(unittest.IsolatedAsyncioTestCase):
         home = Path(self.enterContext(tempfile.TemporaryDirectory()))
         with SessionDB(home / "state.db") as db:
             db.create_session(ORIGINAL, source="desktop")
-        opts = {"meeting_url": "https://meet.google.com/abc-defg-hij", "decision_brief": True}
+        opts = {"meeting_url": "https://meet.google.com/qhv-rnzw-ktp", "decision_brief": True}
         result = {"bot_id": BOT, "status": "InMeeting", "reused": True}
         with (mock.patch.object(tools, "get_hermes_home", return_value=home),
               mock.patch.object(tools, "settings", return_value=dict(tools.DEFAULTS)),
@@ -229,7 +229,7 @@ class FeatureTests(unittest.IsolatedAsyncioTestCase):
               }),
               mock.patch.object(adapter_mod, "watch")):
             result = json.loads(await tools.handle_join(
-                {"meeting_url": "https://meet.google.com/abc-defg-hij", "decision_brief": True}, session_id=ORIGINAL,
+                {"meeting_url": "https://meet.google.com/qhv-rnzw-ktp", "decision_brief": True}, session_id=ORIGINAL,
             ))
         self.assertFalse(result["decision_brief_queued"])
         self.assertEqual(result["decision_brief_status"], "Result posted to this chat")

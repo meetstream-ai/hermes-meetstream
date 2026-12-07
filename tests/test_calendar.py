@@ -17,7 +17,7 @@ from test_plugin import KEY, api, tools
 
 SESSION = "calendar-origin"
 OTHER = "another-desktop-chat"
-ROOM = "https://meet.google.com/abc-defg-hij"
+ROOM = "https://meet.google.com/qhv-rnzw-ktp"
 
 
 def event(event_id, start, title="Launch Sync", **extra):

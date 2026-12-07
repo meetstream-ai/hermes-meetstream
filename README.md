@@ -67,8 +67,8 @@ In the Hermes desktop app, you can also set the key in **Settings → Plugins �
 
 Tell Hermes what to do in plain words. Examples:
 
-- "Join https://meet.google.com/abc-defg-hij and take notes."
-- "Join my Zoom call at 3 PM today: https://zoom.us/j/123456789."
+- "Join https://meet.google.com/qhv-rnzw-ktp and take notes."
+- "Join my Zoom call at 3 PM today: https://zoom.us/j/95028437166."
 - "Summarize the call and give me the action items with owners."
 
 A successful join request returns a bot ID while MeetStream connects. Ask Hermes for the status if you
@@ -102,7 +102,7 @@ Automatic phone delivery requires a Hermes build with the private delivery SDK.
 Connect a native [Telegram](https://hermes-agent.nousresearch.com/docs/user-guide/messaging/telegram)
 or [WhatsApp](https://hermes-agent.nousresearch.com/docs/user-guide/messaging/whatsapp) gateway
 adapter in the same Hermes profile. Use a private DM from an authorized account. Text your bot:
-“Join this call and send me the decisions and action items when it ends: https://meet.google.com/abc-defg-hij.”
+“Join this call and send me the decisions and action items when it ends: https://meet.google.com/qhv-rnzw-ktp.”
 
 Hermes saves the brief to the original conversation and sends a phone notification there. It checks
 that the original sender is still authorized before sending. If the messaging connection is offline,
